@@ -43,7 +43,7 @@ export const initialSession = { game: initialGame, meta: null }
 
 /**
  * Обёртка над gameReducer. NEW начинает игру с нуля (после won/gaveup START игнорируется по контракту),
- * RESET — к экрану выбора, SAVED — итог записан в историю. Остальное отдаётся gameReducer.
+ * RESET — к экрану выбора. Остальное отдаётся gameReducer.
  */
 export function sessionReducer(session, action, graph) {
   switch (action.type) {
@@ -52,13 +52,11 @@ export function sessionReducer(session, action, graph) {
       if (game === initialGame) return session
       return {
         game,
-        meta: { id: action.now, timed: Boolean(action.timed), daily: action.daily ?? null, startedAt: action.now, endedAt: null, saved: false },
+        meta: { id: action.now, timed: Boolean(action.timed), daily: action.daily ?? null, startedAt: action.now, endedAt: null },
       }
     }
     case 'RESET':
       return initialSession
-    case 'SAVED':
-      return session.meta ? { ...session, meta: { ...session.meta, saved: true } } : session
     default: {
       const game = gameReducer(session.game, action, graph)
       if (game === session.game) return session
@@ -67,6 +65,21 @@ export function sessionReducer(session, action, graph) {
     }
   }
 }
+
+/**
+ * Состояние приложения: { session, history }. Как только игра закончилась (won/gaveup),
+ * итог сразу записывается в историю — тем же действием, без эффектов.
+ */
+export function appReducer(state, action, graph) {
+  if (action.type === 'CLEAR_HISTORY') return state.history.length ? { ...state, history: [] } : state
+  const session = sessionReducer(state.session, action, graph)
+  if (session === state.session) return state
+  const wasOver = isOver(state.session.game.status)
+  const history = !wasOver && isOver(session.game.status) && session.meta ? addToHistory(state.history, gameResult(session, graph)) : state.history
+  return { session, history }
+}
+
+const isOver = (status) => status === 'won' || status === 'gaveup'
 
 /** Итог игры: ходы, оптимум, очки (с учётом времени), запись для истории. */
 export function gameResult(session, graph) {

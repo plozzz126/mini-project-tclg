@@ -4,6 +4,7 @@ import countries from './fixtures/countries.json'
 import { buildGraph } from './borders.js'
 import {
   addToHistory,
+  appReducer,
   bestResult,
   dailyTask,
   farthestFrom,
@@ -71,7 +72,7 @@ describe('игровая сессия', () => {
   it('NEW начинает игру, неверные коды — игнор', () => {
     const s = play({ type: 'NEW', from: 'KAZ', to: 'MNG' })
     expect(s.game.path).toEqual(['KAZ'])
-    expect(s.meta).toMatchObject({ id: now, timed: false, saved: false })
+    expect(s.meta).toMatchObject({ id: now, timed: false, endedAt: null })
     expect(sessionReducer(initialSession, { type: 'NEW', from: 'KAZ', to: 'KAZ' }, graph)).toBe(initialSession)
   })
 
@@ -108,6 +109,26 @@ describe('игровая сессия', () => {
     expect(isSession(play({ type: 'NEW', from: 'KAZ', to: 'MNG' }))).toBe(true)
     expect(isSession('abc')).toBe(false)
     expect(isSession({ game: { status: 'playing', path: 'KAZ', hints: 0 } })).toBe(false)
+  })
+})
+
+describe('appReducer: история пишется в момент окончания игры', () => {
+  const init = { session: initialSession, history: [] }
+  const run = (...actions) => actions.reduce((s, a, i) => appReducer(s, { now: i * 1000, ...a }, graph), init)
+
+  it('победа и поражение попадают в историю ровно один раз', () => {
+    const s = run({ type: 'NEW', from: 'KAZ', to: 'UZB' }, { type: 'MOVE', to: 'UZB' }, { type: 'UNDO' }, { type: 'HINT' })
+    expect(s.history).toHaveLength(1)
+    expect(s.history[0]).toMatchObject({ from: 'KAZ', to: 'UZB', status: 'won', score: 1000 })
+    const g = run({ type: 'NEW', from: 'KAZ', to: 'MNG' }, { type: 'GIVE_UP' }, { type: 'GIVE_UP' })
+    expect(g.history).toHaveLength(1)
+    expect(g.history[0].status).toBe('gaveup')
+  })
+
+  it('игнорируемое действие — тот же объект состояния', () => {
+    const s = run({ type: 'NEW', from: 'KAZ', to: 'MNG' })
+    expect(appReducer(s, { type: 'MOVE', to: 'LKA' }, graph)).toBe(s)
+    expect(appReducer(init, { type: 'CLEAR_HISTORY' }, graph)).toBe(init)
   })
 })
 
