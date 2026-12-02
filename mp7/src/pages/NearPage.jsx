@@ -2,7 +2,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { START_CODE } from '../config.js'
 import { countryName, distancesFrom, withinCrossings } from '../lib/borders.js'
-import { BORDERS, COUNTRIES, plural } from '../lib/format.js'
+import { BORDERS, BORDERS_GEN, COUNTRIES, plural } from '../lib/format.js'
 import CountryPicker from '../components/CountryPicker.jsx'
 import { CountryLink, DataGate } from '../components/ui.jsx'
 
@@ -32,7 +32,7 @@ function Near({ data }) {
         <CountryPicker label="От страны" value={from} onChange={(code) => update({ from: code })} list={list} byCode={byCode} />
         <label className="slider">
           <span>
-            Не больше <b>{plural(n, BORDERS)}</b>
+            Не больше <b>{plural(n, BORDERS_GEN)}</b>
           </span>
           <input type="range" min="1" max="6" step="1" value={n} onChange={(e) => update({ n: e.target.value })} />
           <span className="muted small">1 — только соседи, 6 — шесть границ</span>
@@ -40,7 +40,7 @@ function Near({ data }) {
       </div>
 
       <h2>
-        {countryName(byCode.get(from))}: {plural(codes.length, COUNTRIES)} в пределах {plural(n, BORDERS)}
+        {countryName(byCode.get(from))}: {plural(codes.length, COUNTRIES)} не дальше {plural(n, BORDERS_GEN)}
       </h2>
       {codes.length === 0 && <p className="muted">По суше отсюда никуда не дойти.</p>}
       {rings.map((ring, i) =>

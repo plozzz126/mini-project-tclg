@@ -7,6 +7,7 @@ export function plural(n, [one, few, many]) {
 }
 
 export const BORDERS = ['граница', 'границы', 'границ']
+export const BORDERS_GEN = ['границы', 'границ', 'границ'] // «не больше 1 границы, 2 границ»
 export const MOVES = ['ход', 'хода', 'ходов']
 export const COUNTRIES = ['страна', 'страны', 'стран']
 export const HINTS = ['подсказка', 'подсказки', 'подсказок']

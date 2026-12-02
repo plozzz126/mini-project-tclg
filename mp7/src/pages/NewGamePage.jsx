@@ -93,7 +93,7 @@ function NewGame({ data }) {
       {from && to && from === to && <p className="error-text">Выберите две разные страны.</p>}
       {unreachable && (
         <p className="error-text big" role="alert">
-          🌊 Из {countryName(byCode.get(from))} в {countryName(byCode.get(to))} по суше не добраться.
+          🌊 {countryName(byCode.get(from))} → {countryName(byCode.get(to))}: по суше не добраться, игра невозможна.
         </p>
       )}
       {optimal !== null && (
