@@ -1,0 +1,7 @@
+# на Vercel уходит только код: без бланков ТЗ, секретов и собранных папок
+*.docx
+.env*
+node_modules
+dist
+*/dist
+*/node_modules
