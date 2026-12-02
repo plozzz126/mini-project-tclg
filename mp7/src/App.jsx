@@ -5,6 +5,7 @@ import NewGamePage from './pages/NewGamePage.jsx'
 import PlayPage from './pages/PlayPage.jsx'
 import CountryPage from './pages/CountryPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
+import NearPage from './pages/NearPage.jsx'
 import { NotFound } from './components/ui.jsx'
 
 function Header() {
@@ -20,6 +21,7 @@ function Header() {
           Новая игра
         </NavLink>
         <NavLink to="/play">{playing ? 'Игра ●' : 'Игра'}</NavLink>
+        <NavLink to="/near">Рядом</NavLink>
         <NavLink to="/history">История</NavLink>
       </nav>
     </header>
@@ -38,6 +40,7 @@ export default function App() {
               <Route path="/play" element={<PlayPage />} />
               <Route path="/country/:code" element={<CountryPage />} />
               <Route path="/history" element={<HistoryPage />} />
+              <Route path="/near" element={<NearPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
