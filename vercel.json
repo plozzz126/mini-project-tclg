@@ -4,9 +4,52 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/mp4/:path*", "destination": "/mp4/index.html" },
-    { "source": "/mp5/:path*", "destination": "/mp5/index.html" },
-    { "source": "/mp6/:path*", "destination": "/mp6/index.html" },
-    { "source": "/mp7/:path*", "destination": "/mp7/index.html" }
+    {
+      "source": "/mp1/:path*",
+      "destination": "/mp1/index.html"
+    },
+    {
+      "source": "/mp2/:path*",
+      "destination": "/mp2/index.html"
+    },
+    {
+      "source": "/mp3/:path*",
+      "destination": "/mp3/index.html"
+    },
+    {
+      "source": "/mp4/:path*",
+      "destination": "/mp4/index.html"
+    },
+    {
+      "source": "/mp5/:path*",
+      "destination": "/mp5/index.html"
+    },
+    {
+      "source": "/mp6/:path*",
+      "destination": "/mp6/index.html"
+    },
+    {
+      "source": "/mp7/:path*",
+      "destination": "/mp7/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/mp1/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self)"
+        }
+      ]
+    }
   ]
 }
