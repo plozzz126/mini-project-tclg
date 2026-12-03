@@ -1,0 +1,19 @@
+{
+ "results": [
+  {
+   "id": 11438349,
+   "name": "Бурабай",
+   "latitude": 48.66347,
+   "longitude": 84.17281,
+   "elevation": 569.0,
+   "feature_code": "PPL",
+   "country_code": "KZ",
+   "admin1_id": 1517381,
+   "timezone": "Asia/Almaty",
+   "country_id": 1522867,
+   "country": "Казахстан",
+   "admin1": "Vostochno-Kazakhstanskaya Oblast’"
+  }
+ ],
+ "generationtime_ms": 0.19526482
+}
