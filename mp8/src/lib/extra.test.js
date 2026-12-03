@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { addDaysISO, datesBetween, forecastRange, lastYearISO, todayLocal, weekendDates } from './dates.js'
 import { activeProfile, DEFAULT_CUSTOM, validateProfile } from './profile.js'
 import { decodeSelection, encodeSelection } from './share.js'
-import { dayScore } from './weekend.js'
+import { dayScore, initialPlaces } from './weekend.js'
+import { initialSettings, restorePlaces, restoreSettings } from './storage.js'
 
 describe('даты', () => {
   it('todayLocal — местная дата, а не UTC', () => {
@@ -94,5 +95,27 @@ describe('ссылка на подборку', () => {
     expect(decodeSelection('')).toBeNull()
     expect(decodeSelection('?places=abc')).toBeNull()
     expect(decodeSelection('?places=A~99~10|B~43~77&profile=moon')).toEqual({ places: [{ name: 'B', lat: 43, lon: 77 }], home: null, profile: null })
+  })
+})
+
+describe('сохранённое состояние', () => {
+  it('мусор в localStorage → начальное состояние (дом — Алматы)', () => {
+    expect(restorePlaces('abc')).toBe(initialPlaces)
+    expect(restorePlaces(null)).toBe(initialPlaces)
+    expect(restorePlaces({ home: { name: 'X' }, places: [] })).toBe(initialPlaces)
+  })
+
+  it('битые места и повторы отбрасываются, не больше 10', () => {
+    const home = { name: 'Алматы', lat: 43.25, lon: 76.92 }
+    const p = (i) => ({ name: `P${i}`, lat: 40 + i, lon: 70 })
+    const restored = restorePlaces({ home, places: [p(1), p(1), { name: 'без координат' }, ...Array.from({ length: 12 }, (_, i) => p(i + 2))] })
+    expect(restored.places).toHaveLength(10)
+    expect(restored.places[0]).toEqual(p(1))
+  })
+
+  it('настройки: неизвестный профиль → горы (вариант 1), неверный свой профиль → по умолчанию', () => {
+    expect(restoreSettings('abc')).toBe(initialSettings)
+    expect(restoreSettings({ profile: 'moon', custom: { min: 1 } })).toEqual(initialSettings)
+    expect(restoreSettings({ profile: 'beach' }).profile).toBe('beach')
   })
 })
