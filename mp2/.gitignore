@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.vercel/
+.vitest/
+coverage/
+test-results/
+playwright-report/
+*.local
+.vercel
+.env*
