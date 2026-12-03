@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getLastYear } from '../api/meteo.js'
 import { formatDayLong, forecastRange, lastYearISO, todayLocal, weekendDates } from '../lib/dates.js'
@@ -8,6 +7,7 @@ import { allDays } from '../lib/rating.js'
 import { dayScore, formatSun, haversineKm, placeKey, scoreParts, toDays, verdict, weekendScore } from '../lib/weekend.js'
 import { useApp } from '../state/AppContext.jsx'
 import { useForecast } from '../state/useForecast.js'
+import { useRequest } from '../state/useRequest.js'
 import TempChart from '../components/TempChart.jsx'
 import { ErrorBox, Loading, NotFound, ProfilePicker, Score, Verdict } from '../components/ui.jsx'
 
@@ -15,19 +15,8 @@ const KEY_RE = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/
 
 /** Прошлый год для тех же дат (Historical API). Один запрос на место, ответ кешируется. */
 function useLastYear(place, dates) {
-  const url = place ? `${place.lat},${place.lon}|${dates.join(',')}` : null
-  const [state, setState] = useState({ url: null, data: null, error: null })
-  useEffect(() => {
-    if (!url) return
-    const controller = new AbortController()
-    getLastYear(place, dates, { signal: controller.signal }).then(
-      (data) => setState({ url, data, error: null }),
-      (error) => error?.name !== 'AbortError' && setState({ url, data: null, error }),
-    )
-    return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url])
-  return state.url === url ? state : { url, data: null, error: null }
+  const key = place ? `${place.lat},${place.lon}|${dates.join(',')}` : null
+  return useRequest(key, (signal) => getLastYear(place, dates, { signal }))
 }
 
 export default function PlacePage() {
