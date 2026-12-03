@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: "npm run preview -- --port 4173",
+        command: "npm run preview -- --port 4173 --base /", // e2e открывают "/", а на сайте приложение живёт в /mp2/
         url: "http://127.0.0.1:4173",
         reuseExistingServer: !process.env.CI,
       },
