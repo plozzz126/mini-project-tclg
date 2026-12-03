@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PART_NAMES, validateProfile } from '../lib/profile.js'
+import { plural } from '../lib/format.js'
 import { dayScore, PROFILES } from '../lib/weekend.js'
 import { useApp } from '../state/AppContext.jsx'
 
+const POINTS = ['балл', 'балла', 'баллов']
 const SAMPLE = { tmax: 20, rainProb: 30, sunSec: 6 * 3600, windMax: 25 }
 
 /** Свой профиль: диапазон температуры и вес каждой части формулы (сумма — 100). */
@@ -85,8 +87,7 @@ export default function ProfilePage() {
       )}
       {check.ok && (
         <p className="panel">
-          Пример: день 20 °C, осадки 30 %, 6 ч солнца, ветер 25 км/ч — <b>{dayScore(SAMPLE, draft)}</b> баллов (город — {dayScore(SAMPLE, 'city')}, горы —{' '}
-          {dayScore(SAMPLE, 'mountains')}).
+          Пример: день 20 °C, осадки 30 %, 6 ч солнца, ветер 25 км/ч — <b>{plural(dayScore(SAMPLE, draft), POINTS)}</b> (город — {dayScore(SAMPLE, 'city')}, горы — {dayScore(SAMPLE, 'mountains')}).
         </p>
       )}
 
