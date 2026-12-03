@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm test --prefix mp1 && npm test --prefix mp2 && npm test --prefix mp3 && npm test --prefix mp4 && npm test --prefix mp5 && npm test --prefix mp6 && npm test --prefix mp7"
+    "test": "npm test --prefix mp1 && npm test --prefix mp2 && npm test --prefix mp3 && npm test --prefix mp4 && npm test --prefix mp5 && npm test --prefix mp6 && npm test --prefix mp7 && npm test --prefix mp8"
   }
 }

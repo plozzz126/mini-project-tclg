@@ -1,8 +1,8 @@
-// Сборка всех мини-проектов в один сайт: dist/mp1 … dist/mp7 + главная страница.
+// Сборка всех мини-проектов в один сайт: dist/mp1 … dist/mp8 + главная страница.
 import { execSync } from 'node:child_process'
 import { cpSync, rmSync, mkdirSync } from 'node:fs'
 
-const PROJECTS = ['mp1', 'mp2', 'mp3', 'mp4', 'mp5', 'mp6', 'mp7']
+const PROJECTS = ['mp1', 'mp2', 'mp3', 'mp4', 'mp5', 'mp6', 'mp7', 'mp8']
 const run = (cmd, cwd) => execSync(cmd, { cwd, stdio: 'inherit' })
 
 rmSync('dist', { recursive: true, force: true })
