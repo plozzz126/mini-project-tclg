@@ -13,11 +13,14 @@ function readNumber(s, i, def) {
   return { value, next: j }
 }
 
-/** Разбор одной части формулы (без точки гидрата): коэффициент в начале, элементы, скобки. */
-function parsePart(part) {
-  if (!part) return null
+/**
+ * Разбор одной части формулы (без точки гидрата) с позициями: коэффициент в начале, элементы, скобки.
+ * Успех → { counts }; ошибка → { error } — индекс символа в исходной строке, где разбор сломался.
+ */
+function scanPart(part, offset) {
+  if (!part) return { error: offset }
   const lead = readNumber(part, 0, 1)
-  if (lead.value === null) return null
+  if (lead.value === null) return { error: offset }
   let i = lead.next
   const stack = []
   let current = {}
@@ -31,7 +34,7 @@ function parsePart(part) {
         i++
       }
       const idx = readNumber(part, i, 1)
-      if (idx.value === null) return null
+      if (idx.value === null) return { error: offset + i }
       i = idx.next
       current[sym] = (current[sym] ?? 0) + idx.value
     } else if (ch === '(' || ch === '[') {
@@ -39,30 +42,30 @@ function parsePart(part) {
       current = {}
       i++
     } else if (ch === ')' || ch === ']') {
-      if (stack.length === 0) return null
+      if (stack.length === 0) return { error: offset + i }
       const frame = stack.pop()
-      if (frame.closer !== ch) return null
+      if (frame.closer !== ch) return { error: offset + i }
       const mult = readNumber(part, i + 1, 1)
-      if (mult.value === null) return null
+      if (mult.value === null) return { error: offset + i + 1 }
       i = mult.next
       const keys = Object.keys(current)
-      if (keys.length === 0) return null
+      if (keys.length === 0) return { error: offset + i }
       for (const sym of keys) {
         frame.counts[sym] = (frame.counts[sym] ?? 0) + current[sym] * mult.value
       }
       current = frame.counts
     } else {
-      return null
+      return { error: offset + i }
     }
   }
-  if (stack.length > 0) return null
-  if (Object.keys(current).length === 0) return null
+  // Незакрытая скобка или пустые скобки — виноват последний символ части
+  if (stack.length > 0 || Object.keys(current).length === 0) return { error: offset + part.length - 1 }
   if (lead.value !== 1) {
     for (const sym of Object.keys(current)) {
       current[sym] *= lead.value
     }
   }
-  return current
+  return { counts: current }
 }
 
 /**
@@ -75,17 +78,35 @@ export function parseFormula(formula) {
   if (typeof formula !== 'string') return null
   const s = formula.replace(/\s+/g, '')
   if (!s) return null
-  const parts = s.split(DOT)
-  if (parts.some((p) => !p)) return null
   const total = {}
-  for (const part of parts) {
-    const counts = parsePart(part)
-    if (!counts) return null
-    for (const [sym, n] of Object.entries(counts)) {
+  let offset = 0
+  for (const part of s.split(DOT)) {
+    const r = scanPart(part, offset)
+    if (r.error !== undefined) return null
+    for (const [sym, n] of Object.entries(r.counts)) {
       total[sym] = (total[sym] ?? 0) + n
     }
+    offset += part.length + 1
   }
   return total
+}
+
+/**
+ * Позиция ошибки разбора: индекс символа в строке без пробелов (0-based).
+ * Формула разбирается или строка пуста → null. Для подсветки места ошибки (средний уровень).
+ */
+export function parseErrorAt(formula) {
+  if (typeof formula !== 'string') return null
+  const s = formula.replace(/\s+/g, '')
+  if (!s) return null
+  if (parseFormula(s) !== null) return null
+  let offset = 0
+  for (const part of s.split(DOT)) {
+    const r = scanPart(part, offset)
+    if (r.error !== undefined) return r.error
+    offset += part.length + 1
+  }
+  return s.length - 1
 }
 
 /** Символы из counts, которых нет в masses, по алфавиту. */

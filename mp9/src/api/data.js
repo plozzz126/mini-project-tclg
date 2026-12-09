@@ -118,7 +118,10 @@ export async function lookupPubChem(name, { signal } = {}) {
   return result
 }
 
-/** Поиск по формуле (fastformula): первый CID и его свойства. Нет совпадений → null. */
+/**
+ * Поиск по формуле (fastformula): свойства первого CID, общее число совпадений и список CID.
+ * Результат (включая отрицательный) кэшируется. Нет совпадений → null.
+ */
 export async function lookupPubChemByFormula(formula, { signal } = {}) {
   const key = `ff:${norm(formula)}`
   if (pubchemCache.has(key)) return pubchemCache.get(key)
@@ -128,7 +131,11 @@ export async function lookupPubChemByFormula(formula, { signal } = {}) {
     return null
   }
   const cids = (await res.json())?.IdentifierList?.CID ?? []
-  const result = cids.length ? await fetchByCid(cids[0], signal) : null
+  if (!cids.length) {
+    pubchemCache.set(key, null)
+    return null
+  }
+  const result = { ...(await fetchByCid(cids[0], signal)), count: cids.length, cids }
   pubchemCache.set(key, result)
   return result
 }
@@ -144,14 +151,21 @@ export async function searchByFormula(formula, { signal } = {}) {
   return cids
 }
 
-/** IUPAC-названия первых CID одним запросом. */
+/** IUPAC-названия первых CID одним запросом; ответ кэшируется по списку CID. */
 export async function lookupNames(cids, { signal } = {}) {
   const ids = cids.slice(0, 5).join(',')
   if (!ids) return []
+  const key = `names:${ids}`
+  if (pubchemCache.has(key)) return pubchemCache.get(key)
   const res = await request(`${PUBCHEM}/compound/cid/${ids}/property/IUPACName/JSON`, signal)
-  if (res.status === 404) return []
+  if (res.status === 404) {
+    pubchemCache.set(key, [])
+    return []
+  }
   const props = (await res.json())?.PropertyTable?.Properties ?? []
-  return props.map((p) => ({ cid: p.CID, iupac: p.IUPACName ?? '' }))
+  const names = props.map((p) => ({ cid: p.CID, iupac: p.IUPACName ?? '' }))
+  pubchemCache.set(key, names)
+  return names
 }
 
 /** Ссылка на PNG-структуру молекулы PubChem. */

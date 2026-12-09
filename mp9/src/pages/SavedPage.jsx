@@ -25,7 +25,7 @@ export default function SavedPage() {
                   <div className="muted small">формула Хилла: {item.hill}</div>
                 </div>
                 <div className="actions">
-                  <button type="button" onClick={() => navigate(`/?formula=${encodeURIComponent(item.formula)}`)}>
+                  <button type="button" onClick={() => navigate(`/?f=${encodeURIComponent(item.formula)}`)}>
                     Открыть
                   </button>
                   <button type="button" onClick={() => dispatch({ type: 'REMOVE', hill: item.hill })}>

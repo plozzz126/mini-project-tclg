@@ -169,3 +169,8 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .reaction input { width: 12rem; }
 .reaction .eq { font-size: 1.2rem; color: var(--muted); }
 .equation { font-size: 1.15rem; font-weight: 600; margin: 0.6rem 0; font-variant-numeric: tabular-nums; }
+
+/* ---------- подсветка ошибки и список найденных веществ ---------- */
+mark { background: color-mix(in srgb, var(--err) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.found-list { margin: 0.4rem 0 0.8rem; padding-left: 1.2rem; display: grid; gap: 0.25rem; font-size: 0.92rem; }
+.found-list a { font-variant-numeric: tabular-nums; }

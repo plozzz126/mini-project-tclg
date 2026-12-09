@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   parseFormula,
+  parseErrorAt,
   unknownElements,
   molarMass,
   massFractions,
@@ -114,6 +115,35 @@ describe('parseFormula', () => {
     expect(parseFormula('H0')).toBeNull()
     expect(parseFormula('0H2O')).toBeNull()
     expect(parseFormula('2')).toBeNull()
+  })
+})
+
+describe('parseErrorAt', () => {
+  it('разбираемая формула и пустая строка → null', () => {
+    expect(parseErrorAt('H2O')).toBeNull()
+    expect(parseErrorAt('CuSO4·5H2O')).toBeNull()
+    expect(parseErrorAt('')).toBeNull()
+    expect(parseErrorAt(42)).toBeNull()
+  })
+
+  it('лишняя скобка → позиция самого скобочного символа', () => {
+    expect(parseErrorAt('H2O)')).toBe(3)
+  })
+
+  it('незакрытая скобка → последний символ части', () => {
+    expect(parseErrorAt('Ca(OH')).toBe(4)
+  })
+
+  it('строчная буква в начале → позиция 0', () => {
+    expect(parseErrorAt('h2o')).toBe(0)
+  })
+
+  it('точка в конце → индекс после последней буквы', () => {
+    expect(parseErrorAt('H2O.')).toBe(4)
+  })
+
+  it('нулевой индекс → позиция цифры', () => {
+    expect(parseErrorAt('H0')).toBe(1)
   })
 })
 

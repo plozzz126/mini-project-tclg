@@ -87,13 +87,28 @@ describe('lookupPubChem', () => {
 })
 
 describe('lookupPubChemByFormula и searchByFormula', () => {
-  it('fastformula → свойства первого CID', async () => {
+  it('fastformula → свойства первого CID, счётчик и список CID', async () => {
     const fetch = vi.fn((url) => {
-      if (url.includes('fastformula')) return reply({ IdentifierList: { CID: [2244] } })
+      if (url.includes('fastformula')) return reply({ IdentifierList: { CID: [2244, 689043] } })
       return reply({ PropertyTable: { Properties: [{ CID: 2244, MolecularFormula: 'C9H8O4', MolecularWeight: '180.16' }] } })
     })
     vi.stubGlobal('fetch', fetch)
-    expect(await lookupPubChemByFormula('C9H8O4')).toEqual({ cid: 2244, formula: 'C9H8O4', weight: 180.16, iupac: '' })
+    expect(await lookupPubChemByFormula('C9H8O4')).toEqual({
+      cid: 2244,
+      formula: 'C9H8O4',
+      weight: 180.16,
+      iupac: '',
+      count: 2,
+      cids: [2244, 689043],
+    })
+  })
+
+  it('fastformula без совпадений → null, отрицательный ответ кэшируется', async () => {
+    const fetch = vi.fn(() => reply({ IdentifierList: { CID: [] } }))
+    vi.stubGlobal('fetch', fetch)
+    expect(await lookupPubChemByFormula('Xx9Yy0')).toBeNull()
+    expect(await lookupPubChemByFormula('Xx9Yy0')).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('searchByFormula: список CID; 404 → []', async () => {
@@ -106,8 +121,13 @@ describe('lookupPubChemByFormula и searchByFormula', () => {
 })
 
 describe('lookupNames', () => {
-  it('IUPAC-названия для первых пяти CID', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => reply({ PropertyTable: { Properties: [{ CID: 2244, IUPACName: '2-acetyloxybenzoic acid' }] } })))
-    expect(await lookupNames([2244, 689043, 979, 20392, 57449178, 111])).toEqual([{ cid: 2244, iupac: '2-acetyloxybenzoic acid' }])
+  it('IUPAC-названия для первых пяти CID; повтор — из кеша без запроса', async () => {
+    const fetch = vi.fn(() => reply({ PropertyTable: { Properties: [{ CID: 2244, IUPACName: '2-acetyloxybenzoic acid' }] } }))
+    vi.stubGlobal('fetch', fetch)
+    const args = [2244, 689043, 979, 20392, 57449178, 111]
+    const expected = [{ cid: 2244, iupac: '2-acetyloxybenzoic acid' }]
+    expect(await lookupNames(args)).toEqual(expected)
+    expect(await lookupNames(args)).toEqual(expected)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })

@@ -6,6 +6,7 @@ import {
   massFractions,
   molarMass,
   molesToGrams,
+  parseErrorAt,
   parseFormula,
   percentDiff,
   solutionMass,
@@ -15,7 +16,7 @@ import { balanceReaction } from '../lib/reactions.js'
 import { MASSES } from '../lib/fixtures/masses.js'
 import { VARIANT_SUBSTANCES } from '../config.js'
 import { useRequest } from '../state/useRequest.js'
-import { buildMasses, elementImageUrl, loadElements, lookupPubChemByFormula } from '../api/data.js'
+import { buildMasses, elementImageUrl, loadElements, lookupNames, lookupPubChemByFormula } from '../api/data.js'
 import { useApp } from '../state/AppContext.jsx'
 import { fmt } from '../lib/format.js'
 import { ErrorBox } from '../components/ui.jsx'
@@ -25,7 +26,9 @@ export default function CalcPage() {
   const { dispatch } = useApp()
   const { data: elements, error: tableError, retry: retryTable } = useRequest('elements', loadElements)
 
-  const [formula, setFormula] = useState(() => searchParams.get('formula') ?? 'C9H8O4')
+  // Ссылка на расчёт: /?f=CuSO4·5H2O (бланк) или ?formula=… (старые ссылки и избранное)
+  const initialFormula = searchParams.get('f') ?? searchParams.get('formula') ?? 'C9H8O4'
+  const [formula, setFormula] = useState(initialFormula)
   const [grams, setGrams] = useState('18')
   const [moles, setMoles] = useState('1')
   const [conc, setConc] = useState('0.1')
@@ -44,6 +47,10 @@ export default function CalcPage() {
   const fractions = counts ? massFractions(counts, masses) : null
   const hill = counts ? hillFormula(counts) : null
   const unknown = counts ? unknownElements(counts, masses) : []
+  // Позиция ошибки разбора для подсветки (средний уровень): индекс в строке без пробелов
+  const parseErrAt = counts || !formula.trim() ? null : parseErrorAt(formula)
+  const stripped = formula.replace(/\s+/g, '')
+  const errPos = parseErrAt == null ? -1 : Math.min(parseErrAt, stripped.length - 1)
 
   function save() {
     dispatch({ type: 'ADD', formula })
@@ -56,7 +63,13 @@ export default function CalcPage() {
     setCompare({ state: 'loading', data: null, error: null })
     try {
       const data = await lookupPubChemByFormula(hill)
-      setCompare(data ? { state: 'done', data, error: null } : { state: 'notfound', data: null, error: null })
+      if (!data) {
+        setCompare({ state: 'notfound', data: null, error: null })
+        return
+      }
+      // Список найденных веществ (продвинутый уровень): названия первых CID, всё кэшируется
+      const names = await lookupNames(data.cids)
+      setCompare({ state: 'done', data: { ...data, names }, error: null })
     } catch (err) {
       setCompare({ state: 'error', data: null, error: err })
     }
@@ -97,7 +110,12 @@ export default function CalcPage() {
         {!formula.trim() && <p className="muted">Введите формулу или выберите вещество выше.</p>}
         {formula.trim() && !counts && (
           <p className="parse-error">
-            Не удалось разобрать формулу: <code>{formula}</code>. Проверьте скобки, индексы и точку гидрата (·, *, .).
+            Не удалось разобрать формулу: <code>{formula}</code>. Ошибка на символе {errPos + 1}:{' '}
+            <code>
+              {stripped.slice(0, errPos)}
+              <mark>{stripped[errPos]}</mark>
+              {stripped.slice(errPos + 1)}
+            </code>
           </p>
         )}
 
@@ -242,6 +260,23 @@ export default function CalcPage() {
                   Расхождение с PubChem: <b>{fmt(percentDiff(M, compare.data.weight), '', 3)} %</b>. PubChem отдаёт массу
                   строкой («180.16»), поэтому сравнение идёт после приведения к числу.
                 </p>
+              )}
+              <p className="muted small">
+                По формуле Хилла в PubChem найдено веществ: <b>{compare.data.count}</b>. Первые IUPAC-названия:
+              </p>
+              {compare.data.names.length > 0 ? (
+                <ul className="found-list">
+                  {compare.data.names.map((n) => (
+                    <li key={n.cid}>
+                      <a href={`https://pubchem.ncbi.nlm.nih.gov/compound/${n.cid}`} target="_blank" rel="noreferrer">
+                        CID {n.cid}
+                      </a>{' '}
+                      — {n.iupac || 'название недоступно'}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted small">Названия для первых CID не получены.</p>
               )}
             </>
           )}
