@@ -35,6 +35,10 @@
     {
       "source": "/mp8/:path*",
       "destination": "/mp8/index.html"
+    },
+    {
+      "source": "/mp9/:path*",
+      "destination": "/mp9/index.html"
     }
   ],
   "headers": [
