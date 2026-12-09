@@ -1,16 +1,33 @@
-# React + Vite
+# Мини-проекты · ПМ 2 «Frontend MVP Sprint»
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Студент: Пан Роман Сергеевич, группа 242P. Все проекты — React + Vite + vitest, уровень **продвинутый**.
 
-Currently, two official plugins are available:
+| Папка | Проект | Сайт |
+|-------|--------|------|
+| [`mp1/`](mp1) | Чем дышим: погода и качество воздуха (Open-Meteo) | https://mini-project-tclg.vercel.app/mp1/ |
+| [`mp2/`](mp2) | Трясёт? Землетрясения рядом с городом (USGS + Leaflet) | https://mini-project-tclg.vercel.app/mp2/ |
+| [`mp3/`](mp3) | Кошелёк путешественника: бюджет поездки с курсами валют | https://mini-project-tclg.vercel.app/mp3/ |
+| [`mp4/`](mp4) | Своя турнирная таблица (openfootball + TheSportsDB) | https://mini-project-tclg.vercel.app/mp4/ |
+| [`mp5/`](mp5) | Сериальный трекер (TVmaze) | https://mini-project-tclg.vercel.app/mp5/ |
+| [`mp6/`](mp6) | Своя выставка (Art Institute of Chicago API) | https://mini-project-tclg.vercel.app/mp6/ |
+| [`mp7/`](mp7) | Через границы: игра-маршрут по границам стран, BFS (world-countries + Википедия) | https://mini-project-tclg.vercel.app/mp7/ |
+| [`mp8/`](mp8) | Куда поехать на выходные: рейтинг мест по прогнозу Open-Meteo | https://mini-project-tclg.vercel.app/mp8/ |
+| [`mp9/`](mp9) | Химический калькулятор: разбор формул, молярная масса, сверка с PubChem | https://mini-project-tclg.vercel.app/mp9/ |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Подробности, журнал данных и проверки — в README каждой папки.
 
-## React Compiler
+## Как устроен деплой
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Один проект на Vercel, разные пути.
 
-## Expanding the Oxlint configuration
+- **Пути приложений.** В `vite.config.js` каждого проекта задан `base: '/mpN/'`, а у роутера (в проектах, где он есть) `basename={import.meta.env.BASE_URL}`.
+- **Сборка.** [`scripts/build.mjs`](scripts/build.mjs) собирает все проекты и складывает их в `dist/mp1` … `dist/mp9`. Туда же копируется главная страница из `site/`.
+- **Обновление страниц.** [`vercel.json`](vercel.json) отдаёт `mpN/index.html` на любой адрес внутри `/mpN/`, поэтому F5 на внутренней странице не даёт 404.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Запуск
+
+```bash
+cd mp1 && npm install && npm run dev   # так же для mp2 … mp9
+npm test                               # из корня: тесты всех проектов
+npm run build                          # из корня: общий сайт в dist/
+```

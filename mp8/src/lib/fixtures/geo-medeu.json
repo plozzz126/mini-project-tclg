@@ -1,0 +1,47 @@
+{
+ "results": [
+  {
+   "id": 11514436,
+   "name": "Медеу",
+   "latitude": 49.25039,
+   "longitude": 78.87203,
+   "elevation": 507.0,
+   "feature_code": "PPL",
+   "country_code": "KZ",
+   "admin1_id": 12510143,
+   "timezone": "Asia/Almaty",
+   "country_id": 1522867,
+   "country": "Казахстан",
+   "admin1": "Абайская область"
+  },
+  {
+   "id": 11528062,
+   "name": "Медеу",
+   "latitude": 43.39195,
+   "longitude": 76.98387,
+   "elevation": 651.0,
+   "feature_code": "PPLX",
+   "country_code": "KZ",
+   "admin1_id": 1526395,
+   "timezone": "Asia/Almaty",
+   "country_id": 1522867,
+   "country": "Казахстан",
+   "admin1": "Алматы"
+  },
+  {
+   "id": 11528698,
+   "name": "Медеу",
+   "latitude": 43.26442,
+   "longitude": 76.97311,
+   "elevation": 792.0,
+   "feature_code": "PPLX",
+   "country_code": "KZ",
+   "admin1_id": 1526395,
+   "timezone": "Asia/Almaty",
+   "country_id": 1522867,
+   "country": "Казахстан",
+   "admin1": "Алматы"
+  }
+ ],
+ "generationtime_ms": 0.27525425
+}
