@@ -9,6 +9,7 @@ import {
   parseErrorAt,
   parseFormula,
   percentDiff,
+  sameComposition,
   solutionMass,
   unknownElements,
 } from '../lib/chem.js'
@@ -16,7 +17,7 @@ import { balanceReaction } from '../lib/reactions.js'
 import { MASSES } from '../lib/fixtures/masses.js'
 import { VARIANT_SUBSTANCES } from '../config.js'
 import { useRequest } from '../state/useRequest.js'
-import { buildMasses, elementImageUrl, loadElements, lookupNames, lookupPubChemByFormula } from '../api/data.js'
+import { buildMasses, elementImageUrl, loadElements, lookupNames, lookupPubChem, lookupPubChemByFormula } from '../api/data.js'
 import { useApp } from '../state/AppContext.jsx'
 import { fmt } from '../lib/format.js'
 import { ErrorBox } from '../components/ui.jsx'
@@ -35,7 +36,9 @@ export default function CalcPage() {
   const [volume, setVolume] = useState('0.25')
   const [mOverride, setMOverride] = useState(null)
   const [savedFlash, setSavedFlash] = useState(false)
-  const [compare, setCompare] = useState({ state: 'idle', data: null, error: null })
+  const [name, setName] = useState('aspirin')
+  const [byName, setByName] = useState({ state: 'idle', data: null, error: null })
+  const [byFormula, setByFormula] = useState({ state: 'idle', data: null, error: null })
   const [left, setLeft] = useState('H2 + O2')
   const [right, setRight] = useState('H2O')
   const [balanced, setBalanced] = useState(null)
@@ -58,20 +61,33 @@ export default function CalcPage() {
     setTimeout(() => setSavedFlash(false), 1500)
   }
 
-  async function runCompare() {
+  // Сверка по английскому названию (раздел 6 бланка): PubChem-данные рядом с расчётом
+  async function runByName() {
+    const key = name.trim()
+    if (!key) return
+    setByName({ state: 'loading', data: null, error: null })
+    try {
+      const data = await lookupPubChem(key)
+      setByName(data ? { state: 'done', data, error: null } : { state: 'notfound', data: null, error: null })
+    } catch (err) {
+      setByName({ state: 'error', data: null, error: err })
+    }
+  }
+
+  // Поиск по формуле Хилла (продвинутый уровень): fastformula со списком найденных веществ
+  async function runByFormula() {
     if (!hill) return
-    setCompare({ state: 'loading', data: null, error: null })
+    setByFormula({ state: 'loading', data: null, error: null })
     try {
       const data = await lookupPubChemByFormula(hill)
       if (!data) {
-        setCompare({ state: 'notfound', data: null, error: null })
+        setByFormula({ state: 'notfound', data: null, error: null })
         return
       }
-      // Список найденных веществ (продвинутый уровень): названия первых CID, всё кэшируется
       const names = await lookupNames(data.cids)
-      setCompare({ state: 'done', data: { ...data, names }, error: null })
+      setByFormula({ state: 'done', data: { ...data, names }, error: null })
     } catch (err) {
-      setCompare({ state: 'error', data: null, error: err })
+      setByFormula({ state: 'error', data: null, error: err })
     }
   }
 
@@ -218,17 +234,25 @@ export default function CalcPage() {
       {counts && (
         <section className="panel">
           <h2>Сверка с PubChem</h2>
-          <button onClick={runCompare} disabled={compare.state === 'loading'}>
-            {compare.state === 'loading' ? 'Ищем…' : 'Сверить с PubChem'}
-          </button>
+          <div className="formula-row">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Английское название, например aspirin"
+              aria-label="Английское название вещества"
+            />
+            <button onClick={runByName} disabled={byName.state === 'loading'}>
+              {byName.state === 'loading' ? 'Ищем…' : 'Сверить с PubChem'}
+            </button>
+          </div>
           <p className="muted small">Запрос выполняется только по нажатию кнопки, результат кэшируется в памяти.</p>
 
-          {compare.state === 'notfound' && (
-            <p className="parse-error">Вещество не найдено в PubChem. Проверьте формулу или введите английское название.</p>
+          {byName.state === 'notfound' && (
+            <p className="parse-error">Вещество не найдено, введите английское название.</p>
           )}
-          {compare.state === 'error' && <ErrorBox error={compare.error} onRetry={runCompare} />}
+          {byName.state === 'error' && <ErrorBox error={byName.error} onRetry={runByName} />}
 
-          {compare.state === 'done' && compare.data && (
+          {byName.state === 'done' && byName.data && (
             <>
               <div className="compare">
                 <div className="card">
@@ -243,30 +267,57 @@ export default function CalcPage() {
                   </dl>
                 </div>
                 <div className="card">
-                  <h3>PubChem, CID {compare.data.cid}</h3>
+                  <h3>PubChem, CID {byName.data.cid}</h3>
                   <dl>
                     <dt>Формула</dt>
-                    <dd>{compare.data.formula || '—'}</dd>
+                    <dd>{byName.data.formula || '—'}</dd>
                     <dt>Молярная масса</dt>
-                    <dd>{fmt(compare.data.weight, ' г/моль', 2)}</dd>
+                    <dd>{fmt(byName.data.weight, ' г/моль', 2)}</dd>
                     <dt>IUPAC</dt>
-                    <dd>{compare.data.iupac || '—'}</dd>
+                    <dd>{byName.data.iupac || '—'}</dd>
                   </dl>
-                  <img src={elementImageUrl(compare.data.cid)} alt={`Молекула ${compare.data.iupac || formula}`} loading="lazy" />
+                  <img
+                    src={elementImageUrl(byName.data.cid)}
+                    alt={`Молекула ${byName.data.iupac || formula}`}
+                    loading="lazy"
+                  />
                 </div>
               </div>
               {M != null && (
                 <p>
-                  Расхождение с PubChem: <b>{fmt(percentDiff(M, compare.data.weight), '', 3)} %</b>. PubChem отдаёт массу
+                  Расхождение с PubChem: <b>{fmt(percentDiff(M, byName.data.weight), '', 3)} %</b>. PubChem отдаёт массу
                   строкой («180.16»), поэтому сравнение идёт после приведения к числу.
                 </p>
               )}
-              <p className="muted small">
-                По формуле Хилла в PubChem найдено веществ: <b>{compare.data.count}</b>. Первые IUPAC-названия:
+              <p>
+                {sameComposition(formula, byName.data.formula)
+                  ? 'Состав совпадает с вашим расчётом (sameComposition).'
+                  : 'Состав не совпадает с вашим расчётом — проверьте название.'}
               </p>
-              {compare.data.names.length > 0 ? (
+            </>
+          )}
+        </section>
+      )}
+
+      {counts && (
+        <section className="panel">
+          <h2>Поиск по формуле (fastformula)</h2>
+          <button onClick={runByFormula} disabled={byFormula.state === 'loading'}>
+            {byFormula.state === 'loading' ? 'Ищем…' : `Найти вещества по формуле ${hill}`}
+          </button>
+          <p className="muted small">Продвинутый уровень: все вещества PubChem с той же формулой Хилла, список и названия.</p>
+
+          {byFormula.state === 'notfound' && <p className="parse-error">По этой формуле в PubChem ничего не найдено.</p>}
+          {byFormula.state === 'error' && <ErrorBox error={byFormula.error} onRetry={runByFormula} />}
+
+          {byFormula.state === 'done' && byFormula.data && (
+            <>
+              <p>
+                Найдено веществ: <b>{byFormula.data.count}</b>. Первые IUPAC-названия:
+              </p>
+              {byFormula.data.names.length > 0 ? (
                 <ul className="found-list">
-                  {compare.data.names.map((n) => (
+                  {byFormula.data.names.map((n) => (
                     <li key={n.cid}>
                       <a href={`https://pubchem.ncbi.nlm.nih.gov/compound/${n.cid}`} target="_blank" rel="noreferrer">
                         CID {n.cid}
