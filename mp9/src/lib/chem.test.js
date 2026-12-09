@@ -194,6 +194,14 @@ describe('hillFormula и sameComposition', () => {
     expect(hillFormula(parseFormula('H2SO4'))).toBe('H2O4S')
   })
 
+  it('без углерода H не первым, а по алфавиту: CuSO4·5H2O → CuH10O9S', () => {
+    expect(hillFormula(parseFormula('CuSO4·5H2O'))).toBe('CuH10O9S')
+  })
+
+  it('без углерода: Cu(OH)2 → CuH2O2', () => {
+    expect(hillFormula(parseFormula('Cu(OH)2'))).toBe('CuH2O2')
+  })
+
   it('индекс 1 не пишется: H2O → H2O', () => {
     expect(hillFormula(parseFormula('H2O'))).toBe('H2O')
   })

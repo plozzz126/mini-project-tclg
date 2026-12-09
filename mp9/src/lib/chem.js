@@ -155,12 +155,15 @@ export function hillFormula(counts) {
   if (!counts || typeof counts !== 'object') return null
   const syms = Object.keys(counts)
   if (syms.length === 0) return ''
-  const hasC = syms.includes('C')
-  const rest = syms.filter((s) => s !== 'C' && s !== 'H').sort()
+  const sorted = [...syms].sort()
   const order = []
-  if (hasC) order.push('C')
-  if (syms.includes('H')) order.push('H')
-  order.push(...rest)
+  if (sorted.includes('C')) {
+    order.push('C')
+    if (sorted.includes('H')) order.push('H')
+    order.push(...sorted.filter((s) => s !== 'C' && s !== 'H'))
+  } else {
+    order.push(...sorted)
+  }
   return order
     .map((s) => `${s}${counts[s] === 1 ? '' : counts[s]}`)
     .join('')
